@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>공장 경영 시뮬레이터 | 타이쿤 게임</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
+            font-family: 'Segoe UI', 'Poppins', 'Roboto', system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+        }
+
+        /* 메인 게임 컨테이너 */
+        .game-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 64px;
+            backdrop-filter: blur(2px);
+            padding: 20px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1);
+        }
+
+        /* 헤더: 리소스 패널 */
+        .resources-panel {
+            background: #1e2a2e;
+            border-radius: 48px;
+            padding: 18px 28px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 28px;
+            box-shadow: 0 8px 14px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 215, 120, 0.3);
+        }
+
+        .resource-card {
+            background: #0f1a1f;
+            border-radius: 32px;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex: 1;
+            min-width: 160px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.5), 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+
+        .resource-icon {
+            font-size: 42px;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));
+        }
+
+        .resource-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .resource-label {
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #b9d2b1;
+            text-transform: uppercase;
+        }
+
+        .resource-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #f9e0a8;
+            line-height: 1;
+            text-shadow: 0 2px 3px black;
+        }
+
+        /* 메인 그리드: 생산라인 + 업그레이드 */
+        .factory-grid {
+            display: grid;
+            grid-template-columns: 1fr 0.9fr;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        /* 생산라인 카드들 */
+        .production-line {
+            background: #2d3e3b;
+            border-radius: 48px;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+            border: 1px solid #f5bc7060;
+        }
+
+        .section-title {
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #ffdfaa;
+            background: #1f2f2c;
+            display: inline-block;
+            padding: 6px 24px;
+            border-radius: 50px;
+            letter-spacing: 1px;
+            box-shadow: inset 0 -1px 0 #5e8b6e;
+        }
+
+        .machines-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .machine-card {
+            background: #18252a;
+            border-radius: 40px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            transition: all 0.2s ease;
+            border-left: 8px solid #ecb45a;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        .machine-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .machine-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #f8e2b0;
+        }
+
+        .machine-stats {
+            font-size: 13px;
+            color: #b7cfb0;
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .machine-actions {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .btn {
+            border: none;
+            font-weight: bold;
+            border-radius: 60px;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: transform 0.1s, filter 0.2s;
+            background: #3f5e55;
+            color: #fcf3da;
+            box-shadow: 0 3px 6px black;
+        }
+
+        .btn-primary {
+            background: #e0a82b;
+            color: #1f2f1c;
+            box-shadow: 0 4px 0 #7a4c1a;
+        }
+
+        .btn-primary:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #7a4c1a;
+        }
+
+        .btn-buy {
+            background: #2f6b47;
+        }
+
+        .btn-danger {
+            background: #9e4a2e;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+        }
+
+        .level-badge {
+            background: #191e22;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #e7c785;
+        }
+
+        /* 업그레이드 및 매니저 섹션 */
+        .upgrade-section {
+            background: #1e2e2b;
+            border-radius: 48px;
+            padding: 20px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+            border: 1px solid #f3bc6e60;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .upgrade-card {
+            background: #11211e;
+            border-radius: 32px;
+            padding: 18px;
+        }
+
+        .upgrade-title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #ffdd99;
+            margin-bottom: 12px;
+        }
+
+        .upgrade-desc {
+            font-size: 13px;
+            color: #baced6;
+            margin-bottom: 15px;
+        }
+
+        .upgrade-stats {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffd966;
+            margin: 12px 0;
+        }
+
+        .flex-btns {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .click-btn {
+            background: #776b3d;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 14px 18px;
+            border-radius: 100px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .event-log {
+            background: #0f1c17cc;
+            border-radius: 28px;
+            padding: 15px 20px;
+            margin-top: 10px;
+            backdrop-filter: blur(10px);
+            font-size: 14px;
+            color: #e5e5b0;
+            max-height: 110px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+
+        .log-entry {
+            border-bottom: 1px solid #536e5e;
+            padding: 5px 0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 780px) {
+            .factory-grid {
+                grid-template-columns: 1fr;
+            }
+            .resource-value {
+                font-size: 24px;
+            }
+            .machine-card {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+            }
+            .machine-actions {
+                justify-content: flex-end;
+            }
+        }
+        .profit-animation {
+            animation: pop 0.2s ease-out;
+        }
+        @keyframes pop {
+            0% { transform: scale(1); text-shadow: 0 0 0 gold;}
+            100% { transform: scale(1.05); text-shadow: 0 0 8px gold; }
+        }
+        footer {
+            text-align: center;
+            margin-top: 15px;
+            color: #8fb38b;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <!-- 상단 자원 패널 -->
+    <div class="resources-panel">
+        <div class="resource-card">
+            <div class="resource-icon">💰</div>
+            <div class="resource-info">
+                <div class="resource-label">자본금</div>
+                <div class="resource-value" id="moneyDisplay">0</div>
+            </div>
+        </div>
+        <div class="resource-card">
+            <div class="resource-icon">⚙️</div>
+            <div class="resource-info">
+                <div class="resource-label">생산 효율</div>
+                <div class="resource-value" id="efficiencyDisplay">100%</div>
+            </div>
+        </div>
+        <div class="resource-card">
+            <div class="resource-icon">🏭</div>
+            <div class="resource-info">
+                <div class="resource-label">총 생산량/초</div>
+                <div class="resource-value" id="totalOutput">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="factory-grid">
+        <!-- 왼쪽: 생산라인 기계들 -->
+        <div class="production-line">
+            <div class="section-title">🏗️ 생산 라인</div>
+            <div class="machines-list" id="machinesContainer"></div>
+        </div>
+
+        <!-- 오른쪽: 업그레이드 및 매니저 액션 -->
+        <div class="upgrade-section">
+            <div class="upgrade-card">
+                <div class="upgrade-title">📈 연구 &amp; 자동화</div>
+                <div class="upgrade-desc">전체 생산 효율을 증가시킵니다 (모든 기계 생산량 %증가)</div>
+                <div class="upgrade-stats" id="efficiencyLevelText">레벨 0 / +0%</div>
+                <div class="flex-btns">
+                    <button class="btn btn-primary" id="upgradeEfficiencyBtn">⚡ 효율 업그레이드</button>
+                </div>
+            </div>
+            <div class="upgrade-card">
+                <div class="upgrade-title">👨‍🔧 고급 생산 전략</div>
+                <div class="upgrade-desc">수동으로 '생산 돌입' 버튼을 눌러 추가 수익 획득 (클릭 보너스)</div>
+                <button class="btn click-btn" id="manualProduceBtn">🔨 즉시 생산 (클릭당 50 + 효율 보너스)</button>
+            </div>
+            <div class="upgrade-card">
+                <div class="upgrade-title">📦 상품 대량 판매</div>
+                <div class="upgrade-desc">일시에 재고처럼! 현재 초당 생산량의 1시간치 수익 획득 (쿨다운 10초)</div>
+                <button class="btn btn-buy" id="bulkSellBtn">🚚 대량 판매 (초생산량 × 3600)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 이벤트 로그 -->
+    <div class="event-log" id="logPanel">
+        <div class="log-entry">🏭 공장 개장! 기계를 구매하고 생산을 시작하세요!</div>
+    </div>
+    <footer>💡 공장 타이쿤 | 기계 업그레이드 &amp; 효율 증대로 대공장 건설</footer>
+</div>
+
+<script>
+    // ---------- 게임 상태 ----------
+    let money = 1500.0;               // 시작 자금
+    let globalEfficiency = 1.0;      // 1.0 = 100%, 적용 방식: 각 기계 생산량 * 효율
+    let efficiencyUpgradeCost = 250;
+    let efficiencyLevel = 0;
+    
+    // 기계 데이터 정의 (id, 이름, 기본 생산량(초당), 현재 레벨, 업그레이드 비용 기본)
+    const machinesData = [
+        { id: 0, name: "🔧 소형 용광로", baseOutput: 5, level: 0, upgradeBaseCost: 80, emoji: "🔥" },
+        { id: 1, name: "⚙️ 조립 라인", baseOutput: 12, level: 0, upgradeBaseCost: 200, emoji: "⚙️" },
+        { id: 2, name: "🚚 물류 로봇", baseOutput: 28, level: 0, upgradeBaseCost: 450, emoji: "🤖" },
+        { id: 3, name: "🏭 대형 제련기", baseOutput: 60, level: 0, upgradeBaseCost: 950, emoji: "🏭" }
+    ];
+    
+    // 실제 상태 (복사)
+    let machines = machinesData.map(m => ({
+        id: m.id,
+        name: m.name,
+        baseOutput: m.baseOutput,
+        level: m.level,
+        upgradeBaseCost: m.upgradeBaseCost,
+        emoji: m.emoji
+    }));
+    
+    // 타이머 관련
+    let lastTimestamp = 0;
+    let animationFrameId = null;
+    let lastTickTime = performance.now();
+    let bulkCooldown = false;
+    let bulkCooldownTimer = null;
+    
+    // DOM 요소
+    const moneyDisplay = document.getElementById('moneyDisplay');
+    const efficiencyDisplay = document.getElementById('efficiencyDisplay');
+    const totalOutputSpan = document.getElementById('totalOutput');
+    const machinesContainer = document.getElementById('machinesContainer');
+    const upgradeEfficiencyBtn = document.getElementById('upgradeEfficiencyBtn');
+    const efficiencyLevelText = document.getElementById('efficiencyLevelText');
+    const manualProduceBtn = document.getElementById('manualProduceBtn');
+    const bulkSellBtn = document.getElementById('bulkSellBtn');
+    const logPanel = document.getElementById('logPanel');
+    
+    // 로그 함수
+    function addLog(msg, isError = false) {
+        const logDiv = document.createElement('div');
+        logDiv.className = 'log-entry';
+        logDiv.style.color = isError ? '#ffaa88' : '#e5e5b0';
+        logDiv.innerHTML = `🕒 ${new Date().toLocaleTimeString()} - ${msg}`;
+        logPanel.appendChild(logDiv);
+        logDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        // 로그 최대 30개 유지
+        while (logPanel.children.length > 30) logPanel.removeChild(logPanel.firstChild);
+    }
+    
+    // 숫자 포맷
+    function formatMoney(value) {
+        return Math.floor(value).toLocaleString() + " 원";
+    }
+    
+    // UI 업데이트 (돈, 효율, 총 생산량)
+    function updateUI() {
+        moneyDisplay.innerText = formatMoney(money);
+        const effPercent = Math.floor(globalEfficiency * 100);
+        efficiencyDisplay.innerText = `${effPercent}%`;
+        efficiencyLevelText.innerText = `레벨 ${efficiencyLevel} / +${Math.floor((globalEfficiency - 1) * 100)}%`;
+        
+        // 총 생산량 (초당)
+        let totalPerSecond = 0;
+        for (let m of machines) {
+            let machineOutput = (m.baseOutput * (m.level + 1)) * globalEfficiency;
+            totalPerSecond += machineOutput;
+        }
+        totalOutputSpan.innerText = Math.floor(totalPerSecond).toLocaleString();
+    }
+    
+    // 실제 돈 변경 및 반영 + 애니메이션 효과
+    function addMoney(amount) {
+        if (amount === 0) return;
+        const oldMoney = money;
+        money += amount;
+        if (money < 0) money = 0;
+        updateUI();
+        // 돈 변화에 간단 효과
+        const moneyEl = document.getElementById('moneyDisplay');
+        moneyEl.classList.add('profit-animation');
+        setTimeout(() => moneyEl.classList.remove('profit-animation'), 200);
+        if (amount > 0) addLog(`💰 +${Math.floor(amount).toLocaleString()} 원 획득!`);
+        else if (amount < 0) addLog(`💸 -${Math.abs(Math.floor(amount)).toLocaleString()} 원 지출`, true);
+    }
+    
+    // 기존 돈으로 구매 가능 체크
+    function canAfford(cost) {
+        return money >= cost;
+    }
+    
+    // 기계 업그레이드 (레벨업)
+    function upgradeMachine(machineId) {
+        const machine = machines.find(m => m.id === machineId);
+        if (!machine) return;
+        const currentLevel = machine.level;
+        // 비용 계산: 기본 비용 * (레벨+1) * 1.2 계수 (증가 난이도)
+        let cost = Math.floor(machine.upgradeBaseCost * (currentLevel + 1) * 1.15);
+        if (currentLevel === 0) cost = machine.upgradeBaseCost; // 첫 업글 부드럽게
+        if (!canAfford(cost)) {
+            addLog(`⚠️ ${machine.name} 업그레이드 실패: 자금 부족 (필요 ${cost.toLocaleString()}원)`, true);
+            return false;
+        }
+        addMoney(-cost);
+        machine.level++;
+        addLog(`✨ ${machine.name} 레벨 ${machine.level} 로 업그레이드! (생산량 증가)`, false);
+        updateUI();
+        renderMachines(); // 재렌더
+        return true;
+    }
+    
+    // 효율 업그레이드 (글로벌)
+    function upgradeEfficiency() {
+        let cost = efficiencyUpgradeCost;
+        if (!canAfford(cost)) {
+            addLog(`❌ 효율 업그레이드 불가: 필요 ${cost.toLocaleString()}원`, true);
+            return;
+        }
+        addMoney(-cost);
+        efficiencyLevel++;
+        // 효율 증가: 레벨당 +12% (복리 느낌 아님, 선형)
+        globalEfficiency = 1 + (efficiencyLevel * 0.12);
+        // 업그레이드 비용 재설정 (기존 비용 + 15% 증가 + 기본 베이스)
+        efficiencyUpgradeCost = Math.floor(250 + (efficiencyLevel * 85) * 1.1);
+        addLog(`📈 생산 효율 +12%! (현재 ${Math.floor(globalEfficiency*100)}%)`, false);
+        updateUI();
+        renderMachines(); // 생산량 표시 갱신
+    }
+    
+    // 수동 생산 (클릭 보너스) - 기본 50 + 효율 추가 보너스
+    function manualProduce() {
+        let baseBonus = 50;
+        let effBonus = 50 * (globalEfficiency - 1) * 1.5;  // 효율이 높을수록 추가 수당
+        let totalGain = Math.floor(baseBonus + effBonus);
+        if (totalGain < 10) totalGain = 50;
+        addMoney(totalGain);
+        addLog(`🔨 수동 생산! ${totalGain.toLocaleString()}원 추가 수익`, false);
+        // 애니메이션 효과
+        manualProduceBtn.style.transform = "scale(0.96)";
+        setTimeout(() => manualProduceBtn.style.transform = "", 120);
+    }
+    
+    // 대량 판매: 현재 초당 생산량의 3600배 (1시간치), 단 쿨다운 10초
+    function bulkSell() {
+        if (bulkCooldown) {
+            addLog(`🚫 대량 판매 쿨다운 중! 잠시 후 재시도`, true);
+            return;
+        }
+        // 현재 초당 총 생산량 계산
+        let totalPerSec = 0;
+        for (let m of machines) {
+            let machineOutput = (m.baseOutput * (m.level + 1)) * globalEfficiency;
+            totalPerSec += machineOutput;
+        }
+        if (totalPerSec <= 0) {
+            addLog(`⚠️ 생산량이 없습니다! 기계를 구매하세요.`, true);
+            return;
+        }
+        let bulkAmount = Math.floor(totalPerSec * 3600);
+        // 최소 보정
+        if (bulkAmount < 50) bulkAmount = 50;
+        addMoney(bulkAmount);
+        addLog(`📦 대량 판매 성공! 일회성 수익: ${bulkAmount.toLocaleString()} 원 (생산량 ${Math.floor(totalPerSec).toLocaleString()}/초 기준)`, false);
+        
+        bulkCooldown = true;
+        bulkSellBtn.disabled = true;
+        bulkSellBtn.innerText = '⏳ 대기중 (10초)';
+        if (bulkCooldownTimer) clearTimeout(bulkCooldownTimer);
+        bulkCooldownTimer = setTimeout(() => {
+            bulkCooldown = false;
+            bulkSellBtn.disabled = false;
+            bulkSellBtn.innerText = '🚚 대량 판매 (초생산량 × 3600)';
+        }, 10000);
+    }
+    
+    // 기계 구매 (새로운 기계 추가는? 이미 4개 고정, 레벨0이면 사실 구매 개념보다, 아예 기계를 잠금 해제 형식으로? 하지만 우리는 처음부터 모든 기계 보유, 대신 기계 자체를 더 사는 개념 X => 대신 추가 기계는 구매형식으로 확장 가능하지만 직관적으론 '신규 생산라인 도입'? 
+    // 사용자 요구 "공장 운영" 에 맞춰 처음부터 기계는 있으나 새 기계를 구매하는 것이 재미 요소. 그래서 신규 기계 추가 버튼을 업그레이드 섹션 대신 기계 판매? 대신 기계가 4개로 제한되어 있음 -> 신규 기계를 구매할 수 있는 기능 추가 : 고급 기계 확장
+    // 재미를 위해 다섯 번째 고급 기계 구매 옵션을 별도로 둡니다. (업그레이드 영역에 추가)
+    // 코드 개선: 첨단 기계 unlock 기능
+    
+    let advancedMachinePurchased = false;
+    let advancedMachine = null;
+    
+    function initAdvancedMachine() {
+        if (!advancedMachine) {
+            advancedMachine = {
+                id: 4,
+                name: "💎 양자 용광로",
+                baseOutput: 120,
+                level: 0,
+                upgradeBaseCost: 2200,
+                emoji: "🌀",
+                purchased: false
+            };
+        }
+    }
+    
+    function purchaseAdvancedMachine() {
+        if (advancedMachinePurchased) {
+            addLog(`이미 최신 기계를 가동 중입니다! 업그레이드로 더 강력하게`, true);
+            return;
+        }
+        const cost = 4800;
+        if (!canAfford(cost)) {
+            addLog(`💎 양자 용광로 구매 실패: ${cost.toLocaleString()}원 필요`, true);
+            return;
+        }
+        addMoney(-cost);
+        advancedMachinePurchased = true;
+        machines.push({
+            id: 4,
+            name: advancedMachine.name,
+            baseOutput: advancedMachine.baseOutput,
+            level: 0,
+            upgradeBaseCost: advancedMachine.upgradeBaseCost,
+            emoji: advancedMachine.emoji
+        });
+        addLog(`🎉 최신형 양자 용광로 도입! 생산성이 급증합니다!`, false);
+        renderMachines();
+        updateUI();
+    }
+    
+    // 기계 렌더링
+    function renderMachines() {
+        machinesContainer.innerHTML = '';
+        for (let machine of machines) {
+            const currentOutput = (machine.baseOutput * (machine.level + 1)) * globalEfficiency;
+            const upgradeCost = Math.floor(machine.upgradeBaseCost * (machine.level + 1) * 1.15);
+            const finalUpgradeCost = machine.level === 0 ? machine.upgradeBaseCost : upgradeCost;
+            
+            const card = document.createElement('div');
+            card.className = 'machine-card';
+            card.innerHTML = `
+                <div class="machine-info">
+                    <div class="machine-name">${machine.emoji} ${machine.name} (Lv.${machine.level})</div>
+                    <div class="machine-stats">
+                        <span>⚡ 생산량: ${Math.floor(currentOutput)}/초</span>
+                        <span>🔧 기본: ${machine.baseOutput} × 레벨보너스</span>
+                    </div>
+                </div>
+                <div class="machine-actions">
+                    <div class="level-badge">업그레이드: ${finalUpgradeCost.toLocaleString()}원</div>
+                    <button class="btn btn-primary upgrade-machine" data-id="${machine.id}">⬆️ 레벨업</button>
+                </div>
+            `;
+            machinesContainer.appendChild(card);
+        }
+        
+        // 구매 버튼 이벤트 바인딩
+        document.querySelectorAll('.upgrade-machine').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.getAttribute('data-id'));
+                upgradeMachine(id);
+            });
+        });
+        
+        // 특수 기계 구매 버튼 아직 없다면? 섹션에 추가할 수 있도록 업그레이드 구역에 추가 렌더
+        const specialBtnContainer = document.getElementById('specialMachineContainer');
+        if (specialBtnContainer) {
+            if (!advancedMachinePurchased) {
+                specialBtnContainer.innerHTML = `<button class="btn btn-buy" id="buyQuantumBtn">🌀 양자 용광로 구매 (4,800원)</button>`;
+                const buyQuantum = document.getElementById('buyQuantumBtn');
+                if (buyQuantum) buyQuantum.onclick = () => purchaseAdvancedMachine();
+            } else {
+                specialBtnContainer.innerHTML = `<div style="background:#2b543b; border-radius:24px; padding:8px; text-align:center;">✅ 양자 용광로 가동중! 업그레이드 가능</div>`;
+            }
+        }
+    }
+    
+    // 매 틱 마다 돈 증가 (초당 생산)
+    let lastProductionTime = 0;
+    function gameLoop(now) {
+        requestAnimationFrame(gameLoop);
+        const nowMs = performance.now();
+        let delta = Math.min(0.1, (nowMs - lastProductionTime) / 1000);
+        if (delta > 0 && lastProductionTime !== 0) {
+            // delta 초 만큼 생산 수익 계산
+            let totalRate = 0;
+            for (let m of machines) {
+                let machineOut = (m.baseOutput * (m.level + 1)) * globalEfficiency;
+                totalRate += machineOut;
+            }
+            let earned = totalRate * delta;
+            if (earned > 0) {
+                money += earned;
+                if (money > 999999999) money = 999999999;
+                updateUI();
+            }
+        }
+        lastProductionTime = nowMs;
+    }
+    
+    // 추가로 기계 초기화, 이벤트, 업그레이드 버튼
+    function bindEvents() {
+        upgradeEfficiencyBtn.onclick = () => upgradeEfficiency();
+        manualProduceBtn.onclick = () => manualProduce();
+        bulkSellBtn.onclick = () => bulkSell();
+    }
+    
+    // 초기 렌더 및 extra 세팅: 업그레이드 영역에 특수기계 버튼 추가할 div 생성
+    function injectExtraContainer() {
+        const upgradeSection = document.querySelector('.upgrade-section');
+        const specialDiv = document.createElement('div');
+        specialDiv.className = 'upgrade-card';
+        specialDiv.id = 'specialMachineContainer';
+        specialDiv.innerHTML = `<div class="upgrade-title">🔮 첨단 장비</div><div class="upgrade-desc">새로운 생산라인 추가! 막강한 생산량</div>`;
+        upgradeSection.appendChild(specialDiv);
+        renderMachines(); // 버튼 포함 갱신 시 특수 컨테이너 처리할 것
+    }
+    
+    function startGame() {
+        bindEvents();
+        initAdvancedMachine();
+        injectExtraContainer();
+        renderMachines();
+        updateUI();
+        lastProductionTime = performance.now();
+        requestAnimationFrame(gameLoop);
+        // 주기적으로 1초에 한번씩 로그에 자동생산 info (선택)
+        setInterval(() => {
+            let total = 0;
+            for (let m of machines) total += (m.baseOutput * (m.level + 1)) * globalEfficiency;
+            if (total > 0 && money < 999999) {
+                // 자동 조용히 생산중 (로그는 너무 많으니 생략)
+            }
+        }, 5000);
+        addLog("🏭 공장 시뮬레이션 시작! 기계 업그레이드와 효율로 부자가 되세요");
+    }
+    
+    startGame();
+</script>
+</body>
+</html>
